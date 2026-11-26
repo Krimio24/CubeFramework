@@ -26,7 +26,7 @@ class Text extends Sprite {
         context.font = '${size}px $font';
         canvas.width = Std.int(Math.max(1, Math.ceil(context.measureText(value).width)));
         canvas.height = Math.ceil(size * 1.3);
-        // Cambiar el tamaño del canvas reinicia el contexto
+        // Resizing the canvas resets the context
         context.font = '${size}px $font';
         context.textBaseline = cast "top";
         context.fillStyle = color;

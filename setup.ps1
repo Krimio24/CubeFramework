@@ -1,4 +1,4 @@
-# Descarga las dependencias nativas en .\deps
+# Downloads the native dependencies into .\deps
 $ErrorActionPreference = "Stop"
 $deps = Join-Path $PSScriptRoot "deps"
 New-Item -ItemType Directory -Force $deps | Out-Null
@@ -19,4 +19,4 @@ if (-not (Test-Path $sdk)) {
     Expand-Archive $zip $sdk -Force
     Remove-Item $zip
 }
-Write-Host "Dependencias listas."
+Write-Host "Dependencies ready."

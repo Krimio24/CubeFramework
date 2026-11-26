@@ -14,7 +14,7 @@ class Audio {
     }
 
     static function start(audio:AudioElement):Void {
-        // Algunos WebViews bloquean el audio hasta el primer clic o tecla
+        // Some WebViews block audio until the first click or key press
         js.Syntax.code("{0}.play().catch(e => console.warn(e.message))", audio);
     }
 

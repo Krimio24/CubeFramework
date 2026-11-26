@@ -9,13 +9,13 @@ source = "src"
 source = "assets"
 
 [window]
-title = "Mi App Cube"
+title = "My Cube App"
 width = 1280
 height = 720
 
 [build]
 output = "export"
-debug = true   # activa las DevTools (F12)
+debug = true   # enables DevTools (F12)
 
 [android]
 id = "com.cube.example"

@@ -1,6 +1,6 @@
 package cube;
 
-/** Colisiones sin tener en cuenta la rotación. */
+/** Collisions that ignore rotation. */
 class Collision {
     public static function overlap(a:Sprite, b:Sprite):Bool {
         return a.x < b.x + b.getWidth() && a.x + a.getWidth() > b.x

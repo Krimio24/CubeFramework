@@ -15,7 +15,7 @@ class MenuScene extends Scene {
 
     override function create() {
         logo = add(new Sprite(576, 296, Paths.image("logo")));
-        info = add(new Text(20, 20, "M: mensaje  N: notificar  P: progreso  F: pantalla completa  Esc: salir", 24));
+        info = add(new Text(20, 20, "M: message  N: notify  P: progress  F: fullscreen  Esc: quit", 24));
         info.scrollFactor = 0;
 
         Assets.text(Paths.shader("pulse")).then(source -> {
@@ -35,7 +35,7 @@ class MenuScene extends Scene {
         logo.x += Input.axis(0) * speed;
         logo.y += Input.axis(1) * speed;
 
-        // Táctil: tocar el texto simula una descarga; arrastrar mueve el cuadro
+        // Touch: tap the text to simulate a download; drag to move the square
         var tapped = Input.pointerDown && !wasDown;
         wasDown = Input.pointerDown;
         if (tapped && Collision.contains(info, Input.pointerX, Input.pointerY)) simulateDownload();
@@ -51,10 +51,10 @@ class MenuScene extends Scene {
         }
 
         if (Input.keyPressed("KeyM"))
-            System.messageBox("Cube", "¿Te gusta?", "confirm").then(yes -> {
-                info.text = yes ? "¡Genial!" : "Seguiremos mejorando";
+            System.messageBox("Cube", "Do you like it?", "confirm").then(yes -> {
+                info.text = yes ? "Great!" : "We will keep improving";
             });
-        if (Input.keyPressed("KeyN")) System.notify("Cube", "Hola desde tu juego");
+        if (Input.keyPressed("KeyN")) System.notify("Cube", "Hello from your game");
         if (Input.keyPressed("KeyP")) simulateDownload();
         if (Input.keyPressed("KeyF")) {
             full = !full;
@@ -66,7 +66,7 @@ class MenuScene extends Scene {
     function simulateDownload() {
         if (busy) return;
         busy = true;
-        var activity = new LiveActivity("Descarga");
+        var activity = new LiveActivity("Download");
         var value = 0.0;
         var timer:Timer = null;
         timer = Timer.every(0.1, () -> {
@@ -74,7 +74,7 @@ class MenuScene extends Scene {
             activity.update(value);
             if (value >= 1) {
                 timer.cancel();
-                activity.finish("Descarga completa");
+                activity.finish("Download complete");
                 busy = false;
             }
         });

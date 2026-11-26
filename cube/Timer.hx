@@ -1,6 +1,6 @@
 package cube;
 
-/** Temporizadores ligados al bucle del juego. Se borran al cambiar de escena. */
+/** Timers tied to the game loop. Cleared on scene change. */
 class Timer {
     static var active:Array<Timer> = [];
 

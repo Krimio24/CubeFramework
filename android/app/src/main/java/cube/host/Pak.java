@@ -9,7 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Lee el formato CPAK (enteros little endian) desde los assets del APK. */
+/** Reads the CPAK format (little-endian integers) from the APK assets. */
 final class Pak {
     static final class Entry {
         final long offset;
@@ -34,7 +34,7 @@ final class Pak {
             byte[] magic = new byte[5];
             in.readFully(magic);
             if (!new String(magic, 0, 4, StandardCharsets.US_ASCII).equals("CPAK") || magic[4] != 1)
-                throw new IOException("Pak no válido: " + file);
+                throw new IOException("Invalid pak: " + file);
 
             int count = Integer.reverseBytes(in.readInt());
             long position = 9;
@@ -60,7 +60,7 @@ final class Pak {
             long left = dataStart + entry.offset + from;
             while (left > 0) {
                 long skipped = in.skip(left);
-                if (skipped <= 0) throw new IOException("Pak incompleto: " + file);
+                if (skipped <= 0) throw new IOException("Truncated pak: " + file);
                 left -= skipped;
             }
             byte[] data = new byte[length];

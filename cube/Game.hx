@@ -31,7 +31,7 @@ class Game {
         Browser.window.requestAnimationFrame(loop);
     }
 
-    /** El cambio ocurre al inicio del siguiente frame. */
+    /** The switch happens at the start of the next frame. */
     public static function switchScene(target:Scene):Void {
         next = target;
     }

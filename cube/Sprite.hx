@@ -7,19 +7,19 @@ private typedef Anim = {frames:Array<Int>, fps:Float, loop:Bool};
 class Sprite {
     public var x:Float;
     public var y:Float;
-    /** 0 = tamaño del frame o de la imagen. */
+    /** 0 = frame or image size. */
     public var width:Float = 0;
     public var height:Float = 0;
     public var scale:Float = 1;
-    /** En radianes, alrededor del centro. */
+    /** In radians, around the center. */
     public var angle:Float = 0;
     public var alpha:Float = 1;
     public var visible:Bool = true;
-    /** 1 = se mueve con la cámara; 0 = fijo en pantalla (interfaz). */
+    /** 1 = moves with the camera; 0 = fixed on screen (UI). */
     public var scrollFactor:Float = 1;
     public var shader:Shader = null;
 
-    /** Imagen o canvas que se dibuja. */
+    /** Image or canvas to draw. */
     @:allow(cube) var source:Dynamic;
     @:allow(cube) var dirty:Bool = true;
 
@@ -38,7 +38,7 @@ class Sprite {
 
     public function update(dt:Float):Void {}
 
-    /** Usa la imagen como spritesheet con frames de este tamaño. */
+    /** Uses the image as a spritesheet with frames of this size. */
     public function setFrames(w:Int, h:Int):Void {
         frameWidth = w;
         frameHeight = h;
@@ -78,7 +78,7 @@ class Sprite {
     public function getHeight():Float
         return (height > 0 ? height : (frameHeight > 0 ? frameHeight : sourceHeight())) * scale;
 
-    /** Zona de la imagen en coordenadas 0..1: x, y, ancho, alto. */
+    /** Image region in 0..1 coordinates: x, y, width, height. */
     @:allow(cube.Renderer)
     function region():Array<Float> {
         if (frameWidth <= 0 || frameHeight <= 0) return [0, 0, 1, 1];

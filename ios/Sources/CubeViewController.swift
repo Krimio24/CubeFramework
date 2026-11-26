@@ -38,7 +38,7 @@ final class CubeViewController: UIViewController, WKScriptMessageHandlerWithRepl
         web.load(URLRequest(url: URL(string: "cube://app/index.html")!))
     }
 
-    // El puente nativo solo debe estar disponible para las páginas del juego
+    // The native bridge must only be available to the game's pages
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         decisionHandler(action.request.url?.scheme == "cube" ? .allow : .cancel)
@@ -68,14 +68,14 @@ final class CubeViewController: UIViewController, WKScriptMessageHandlerWithRepl
             setNeedsUpdateOfHomeIndicatorAutoHidden()
             replyHandler(true, nil)
         default:
-            // progress, flash y close no existen en este host
+            // progress, flash and close do not exist in this host
             replyHandler(false, nil)
         }
     }
 
     private func showMessage(_ title: String, _ text: String, _ type: String,
                              _ reply: @escaping (Any?, String?) -> Void) {
-        // iOS no permite presentar dos alertas a la vez
+        // iOS cannot present two alerts at once
         guard presentedViewController == nil else {
             reply(false, nil)
             return
@@ -83,7 +83,7 @@ final class CubeViewController: UIViewController, WKScriptMessageHandlerWithRepl
         let alert = UIAlertController(title: title, message: text, preferredStyle: .alert)
         if type == "confirm" {
             alert.addAction(UIAlertAction(title: "No", style: .cancel) { _ in reply(false, nil) })
-            alert.addAction(UIAlertAction(title: "Sí", style: .default) { _ in reply(true, nil) })
+            alert.addAction(UIAlertAction(title: "Yes", style: .default) { _ in reply(true, nil) })
         } else {
             alert.addAction(UIAlertAction(title: "OK", style: .default) { _ in reply(true, nil) })
         }
@@ -103,7 +103,7 @@ final class CubeViewController: UIViewController, WKScriptMessageHandlerWithRepl
         }
     }
 
-    // Muestra la notificación aunque la app esté abierta
+    // Shows the notification even while the app is open
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
                                 withCompletionHandler handler: @escaping (UNNotificationPresentationOptions) -> Void) {
         handler([.banner, .sound])

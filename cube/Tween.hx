@@ -20,7 +20,7 @@ class Tween {
         for (field in Reflect.fields(goal)) start.set(field, Reflect.getProperty(target, field));
     }
 
-    /** Anima campos numéricos: Tween.to(sprite, {x: 600, alpha: 0.5}, 1) */
+    /** Animates numeric fields: Tween.to(sprite, {x: 600, alpha: 0.5}, 1) */
     public static function to(target:Dynamic, goal:Dynamic, duration:Float, ?ease:Float->Float, ?onComplete:Void->Void):Tween {
         var tween = new Tween(target, goal, duration, ease == null ? Ease.linear : ease, onComplete);
         active.push(tween);

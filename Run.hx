@@ -9,13 +9,13 @@ import sys.io.File;
 class Run {
     static var config:Map<String, Dynamic>;
 
-    /** Carpeta de la librería (haxelib run empieza en ella). */
+    /** Library folder (haxelib run starts there). */
     static var libDir:String;
 
     static function main() {
         libDir = Sys.getCwd();
         var args = Sys.args();
-        // haxelib agrega al final la carpeta desde donde se llamó
+        // haxelib appends the caller's folder as the last argument
         if (Sys.getEnv("HAXELIB_RUN") == "1") Sys.setCwd(args.pop());
 
         try {
@@ -27,7 +27,7 @@ class Run {
                 case "update": update();
                 case "run": Sys.exit(launch(build()));
                 case "clean": clean();
-                default: Sys.println("Uso: haxelib run cube new <carpeta> | build [windows|android|ios] | update | run | clean");
+                default: Sys.println("Usage: haxelib run cube new <folder> | build [windows|android|ios] | update | run | clean");
             }
         } catch (e:haxe.Exception) {
             Sys.println("Error: " + e.message);
@@ -36,7 +36,7 @@ class Run {
     }
 
     static function load():Void {
-        if (!FileSystem.exists("cube.toml")) throw "No hay cube.toml en esta carpeta";
+        if (!FileSystem.exists("cube.toml")) throw "There is no cube.toml in this folder";
         config = Toml.parse(File.getContent("cube.toml"));
     }
 
@@ -49,15 +49,15 @@ class Run {
     }
 
     static function runHaxe(args:Array<String>):Void {
-        if (Sys.command("haxe", args) != 0) throw "La compilación falló";
+        if (Sys.command("haxe", args) != 0) throw "Compilation failed";
     }
 
-    /** Recompila solo la app y los paks. Con la app abierta, pulsa F5. */
+    /** Rebuilds only the app and paks. With the app open, press F5. */
     static function update():Void {
         build(true);
     }
 
-    /** Compila la interfaz: Haxe -> JS. */
+    /** Compiles the UI: Haxe -> JS. */
     static function compileApp(temp:String):Void {
         var main:String = get("app.main", "App");
         var source:String = get("app.source", "src");
@@ -77,7 +77,7 @@ class Run {
         var output:String = get("build.output", "export");
         var appId:String = get("android.id", "com.cube.app");
         if (!~/^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$/.match(appId))
-            throw 'android.id no válido: $appId';
+            throw 'Invalid android.id: $appId';
 
         var temp = '$output/.cube';
         var project = '$output/android';
@@ -86,7 +86,7 @@ class Run {
         Sys.println("[1/3] App (Haxe -> JS)");
         compileApp(temp);
 
-        Sys.println("[2/3] Proyecto Android");
+        Sys.println("[2/3] Android project");
         var escaped = StringTools.htmlEscape(title).split("\\").join("\\\\").split("'").join("\\'").split('"').join('\\"');
         if (StringTools.startsWith(escaped, "@") || StringTools.startsWith(escaped, "?")) escaped = "\\" + escaped;
         copyTemplate(Path.join([libDir, "android"]), project, [
@@ -104,21 +104,21 @@ class Run {
         pack(temp, '$project/app/src/main/assets', title, assets, shim);
 
         if (Sys.command("gradle -v") != 0) {
-            Sys.println('No se encontró Gradle. Abre "$project" en Android Studio y compila el APK.');
+            Sys.println('Gradle not found. Open "$project" in Android Studio and build the APK.');
             return;
         }
-        if (Sys.command('gradle -p "$project" assembleDebug') != 0) throw "Falló Gradle";
-        Sys.println('Listo: $project/app/build/outputs/apk/debug/app-debug.apk');
+        if (Sys.command('gradle -p "$project" assembleDebug') != 0) throw "Gradle failed";
+        Sys.println('Done: $project/app/build/outputs/apk/debug/app-debug.apk');
     }
 
-    /** Genera el proyecto de iOS. Compilarlo requiere macOS (ver .github/workflows/ios.yml). */
+    /** Generates the iOS project. Building it requires macOS (see .github/workflows/ios.yml). */
     static function buildIos():Void {
         load();
         var title:String = get("window.title", get("project.name", "App"));
         var assets:String = get("assets.source", "assets");
         var output:String = get("build.output", "export");
         var appId:String = get("ios.id", "com.cube.app");
-        if (!~/^[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)+$/.match(appId)) throw 'ios.id no válido: $appId';
+        if (!~/^[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)+$/.match(appId)) throw 'Invalid ios.id: $appId';
 
         var temp = '$output/.cube';
         var project = '$output/ios';
@@ -127,7 +127,7 @@ class Run {
         Sys.println("[1/3] App (Haxe -> JS)");
         compileApp(temp);
 
-        Sys.println("[2/3] Proyecto iOS");
+        Sys.println("[2/3] iOS project");
         copyTemplate(Path.join([libDir, "ios"]), project, [
             "@APP_ID@" => appId,
             "@VERSION_CODE@" => Std.string(get("ios.version_code", 1)),
@@ -137,17 +137,17 @@ class Run {
         ]);
 
         mkdir('$project/Resources');
-        // Puente, vibración nativa y errores visibles (sin Mac no hay inspector)
+        // Bridge, native vibration and on-screen errors (no inspector without a Mac)
         var shim = "<script>(()=>{window.__cube=s=>window.webkit.messageHandlers.cube.postMessage(s);"
             + "navigator.vibrate=ms=>{window.__cube('vibrate|'+ms);return true};"
             + "const show=m=>{let d=document.getElementById('cube-errors');if(!d){d=document.createElement('pre');d.id='cube-errors';"
             + "d.style.cssText='position:fixed;left:0;bottom:0;right:0;margin:0;padding:8px;background:#600;color:#fff;font-size:11px;white-space:pre-wrap;z-index:9999;pointer-events:none';"
             + "(document.body||document.documentElement).appendChild(d)}d.textContent+=m+String.fromCharCode(10)};"
-            + "addEventListener('error',e=>show(e.message||'Error al cargar un recurso'),true);"
+            + "addEventListener('error',e=>show(e.message||'Failed to load a resource'),true);"
             + "addEventListener('unhandledrejection',e=>show(String(e.reason)));"
             + "const log=console.error.bind(console);console.error=(...a)=>{log(...a);show(a.join(' '))}})();</script>\n";
         pack(temp, '$project/Resources', title, assets, shim);
-        Sys.println('Proyecto generado en $project');
+        Sys.println('Project generated at $project');
     }
 
     static function copyTemplate(from:String, to:String, values:Map<String, String>):Void {
@@ -160,7 +160,7 @@ class Run {
                 continue;
             }
             var content = File.getContent(source);
-            // "@string/..." y "@android:..." no coinciden con estas marcas
+            // "@string/..." and "@android:..." do not match these placeholders
             for (key => value in values) content = content.split(key).join(value);
             File.saveContent(target, content);
         }
@@ -168,7 +168,7 @@ class Run {
 
     static function build(appOnly:Bool = false):String {
         load();
-        if (Sys.systemName() != "Windows") throw "Por ahora solo se puede compilar en Windows";
+        if (Sys.systemName() != "Windows") throw "This target can only be built on Windows for now";
 
         var name:String = get("project.name", "App");
         var assets:String = get("assets.source", "assets");
@@ -189,7 +189,7 @@ class Run {
 
         if (appOnly) {
             pack(temp, target, title, assets);
-            Sys.println("App actualizada. Pulsa F5 en la ventana.");
+            Sys.println("App updated. Press F5 in the window.");
             return "";
         }
 
@@ -201,7 +201,7 @@ class Run {
             "    static function main() {",
             "        var dir = Path.directory(Sys.programPath());",
             '        var code = WindowsWindowBackend.open(${quote(title)}, $width, $height, dir, $debug);',
-            '        if (code != 0) { WindowsWindowBackend.showError("No se pudo iniciar, codigo " + code); Sys.exit(code); }',
+            '        if (code != 0) { WindowsWindowBackend.showError("Could not start, code " + code); Sys.exit(code); }',
             "    }",
             "}"
         ].join("\n");
@@ -213,12 +213,12 @@ class Run {
         var exe = '$target/$name.exe';
         File.copy('$temp/cpp/CubeHost.exe', exe);
         if (!console) hideConsole(exe);
-        Sys.println('Listo: $exe');
+        Sys.println('Done: $exe');
         return exe;
     }
 
     static function pack(temp:String, target:String, title:String, assets:String, head:String = ""):Void {
-        Sys.println("[3/3] Empaquetando");
+        Sys.println("[3/3] Packing");
         var html = '<!DOCTYPE html>\n<html>\n<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no"><title>${StringTools.htmlEscape(title)}</title></head>\n'
             + '<body>\n' + head + '<script src="app.js"></script>\n</body>\n</html>\n';
         Packer.write([
@@ -231,11 +231,11 @@ class Run {
         Packer.write(files, '$target/assets.pak');
     }
 
-    /** Marca el ejecutable como aplicación de ventana (campo Subsystem del PE). */
+    /** Marks the executable as a GUI app (PE Subsystem field). */
     static function hideConsole(exe:String):Void {
         var data = File.getBytes(exe);
         var header = data.getInt32(0x3C);
-        if (data.getInt32(header) != 0x4550) throw "El ejecutable no es un PE válido";
+        if (data.getInt32(header) != 0x4550) throw "The executable is not a valid PE file";
         data.setUInt16(header + 24 + 68, 2);
         File.saveBytes(exe, data);
     }
@@ -268,12 +268,12 @@ class Run {
     }
 
     static function create(folder:String):Void {
-        if (FileSystem.exists(folder)) throw 'La carpeta ya existe: $folder';
+        if (FileSystem.exists(folder)) throw 'The folder already exists: $folder';
         mkdir('$folder/src');
         mkdir('$folder/assets/images');
         File.saveContent('$folder/cube.toml', '[project]\nname = "App"\n\n[app]\nmain = "App"\nsource = "src"\n\n'
-            + '[window]\ntitle = "Mi App"\nwidth = 1280\nheight = 720\n\n[build]\ndebug = true\n');
+            + '[window]\ntitle = "My App"\nwidth = 1280\nheight = 720\n\n[build]\ndebug = true\n');
         File.saveContent('$folder/src/App.hx', 'class App {\n    static function main() {\n        cube.Game.start(new cube.Scene());\n    }\n}\n');
-        Sys.println('Proyecto creado en $folder');
+        Sys.println('Project created at $folder');
     }
 }

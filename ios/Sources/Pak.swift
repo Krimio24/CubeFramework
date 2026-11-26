@@ -1,6 +1,6 @@
 import Foundation
 
-/// Lee el formato CPAK (enteros little endian).
+/// Reads the CPAK format (little-endian integers).
 struct Pak {
     private let data: Data
     private var entries: [String: Range<Int>] = [:]

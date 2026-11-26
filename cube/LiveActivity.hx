@@ -1,10 +1,10 @@
 package cube;
 
 /**
- * Actividad en curso (descarga, partida, temporizador).
- * Windows: progreso en la barra de tareas y notificación al terminar.
- * Android: notificación de progreso; en Android 16+ pide mostrarse como Live Update.
- * iOS (Dynamic Island): pendiente de su host.
+ * Ongoing activity (download, match, timer).
+ * Windows: taskbar progress and a notification when done.
+ * Android: progress notification; on Android 16+ it asks to be shown as a Live Update.
+ * iOS (Dynamic Island): not implemented yet.
  */
 class LiveActivity {
     var title:String;

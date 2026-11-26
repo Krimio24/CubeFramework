@@ -4,7 +4,7 @@ import haxe.io.Bytes;
 import sys.FileSystem;
 import sys.io.File;
 
-/** Formato: "CPAK", versión, cantidad, índice (nombre, posición, tamaño) y datos. */
+/** Format: "CPAK", version, count, index (name, offset, size) and data. */
 class Packer {
     public static function collect(root:String, files:Array<{name:String, data:Bytes}>, rel:String = ""):Void {
         var dir = rel == "" ? root : '$root/$rel';

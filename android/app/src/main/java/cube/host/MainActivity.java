@@ -55,7 +55,7 @@ public class MainActivity extends Activity {
         }
 
         getSystemService(NotificationManager.class).createNotificationChannel(
-            new NotificationChannel(CHANNEL, "Avisos", NotificationManager.IMPORTANCE_DEFAULT));
+            new NotificationChannel(CHANNEL, "Alerts", NotificationManager.IMPORTANCE_DEFAULT));
 
         WebView.setWebContentsDebuggingEnabled(getResources().getBoolean(R.bool.cube_debug));
         web = new WebView(this);
@@ -76,7 +76,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** El botón atrás llega al juego como la tecla Escape. */
+    /** The back button reaches the game as the Escape key. */
     private void sendBack() {
         web.evaluateJavascript("for (const t of ['keydown','keyup'])"
             + " window.dispatchEvent(new KeyboardEvent(t, {code: 'Escape', key: 'Escape'}))", null);
@@ -129,7 +129,7 @@ public class MainActivity extends Activity {
     private final class Client extends WebViewClient {
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-            // El puente nativo solo debe estar disponible para las páginas del juego
+            // The native bridge must only be available to the game's pages
             return !ORIGIN_HOST.equals(request.getUrl().getHost());
         }
 
@@ -271,7 +271,7 @@ public class MainActivity extends Activity {
             .setContentIntent(open);
     }
 
-    /** La primera vez pide el permiso y devuelve false. */
+    /** The first time it asks for permission and returns false. */
     private boolean post(int id, Notification.Builder builder) {
         if (Build.VERSION.SDK_INT >= 33
             && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -282,7 +282,7 @@ public class MainActivity extends Activity {
         return true;
     }
 
-    /** Android 16+ usa ProgressStyle y pide mostrarse como Live Update. */
+    /** Android 16+ uses ProgressStyle and asks to be shown as a Live Update. */
     private boolean progress(String amount, String state, String title) {
         if (state.equals("none")) {
             getSystemService(NotificationManager.class).cancel(PROGRESS_ID);
@@ -292,7 +292,7 @@ public class MainActivity extends Activity {
         int value = amount.isEmpty() ? 0 : Integer.parseInt(amount);
         boolean loading = state.equals("loading");
         long now = SystemClock.elapsedRealtime();
-        // Android descarta actualizaciones demasiado seguidas
+        // Android drops updates that come too fast
         if (state.equals("normal") && value < 1000 && now - lastProgress < 300) return true;
         lastProgress = now;
 

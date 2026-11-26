@@ -1,0 +1,67 @@
+# Cube Framework 1.0.0
+
+Cross-platform Haxe framework powered by the system WebView (Windows, Android, iOS).
+
+Status: this package, as it is now, has not been compiled or tested.
+
+## Setup (once), from this folder
+
+    powershell -ExecutionPolicy Bypass -File setup.ps1
+    haxelib dev cube .
+
+`setup.ps1` is only needed for Windows builds.
+
+## Windows
+
+Requires Haxe, hxcpp, Visual Studio Build Tools (C++) and the WebView2 Runtime.
+
+    cd example
+    haxelib run cube run
+
+Output in `export/windows/`: `App.exe`, `app.pak`, `assets.pak`.
+Other commands: `new <folder>`, `build`, `update`, `clean`.
+
+Quick reload: with the app open, run `haxelib run cube update`, then press F5.
+
+The console is hidden. To show it, set `console = true` under `[window]`.
+
+## Android
+
+Requires JDK 17, Android SDK 36 and Android Studio (or Gradle 8.13 on the PATH). No NDK or hxcpp.
+
+    haxelib run cube build android
+
+The project is generated in `export/android`. Debug APK, Android 8.0 or later.
+
+- The back button arrives as `Escape`.
+- `System.flash` does nothing.
+- The first notification asks for permission and is not shown.
+- Live Updates need Android 16 and depend on the system and manufacturer.
+
+## iOS without a Mac
+
+1. Push this folder (including `.github`) to a GitHub repository.
+2. On GitHub: Actions > iOS > Run workflow.
+3. Download the `CubeApp-ipa` artifact and unzip it.
+4. Install `CubeApp.ipa` from Windows with Sideloadly, using your Apple ID and a USB cable.
+5. On the iPhone: enable Developer Mode and trust your account.
+
+With a free Apple ID the app expires after 7 days. The workflow builds the `example` project.
+There is no progress bar, `flash`, `close` or Dynamic Island on iOS.
+JavaScript errors are shown in a red bar.
+
+## API
+
+`Game`, `Scene`, `Sprite`, `Text`, `Group`, `Camera`, `Tween`, `Ease`, `Timer`, `Collision`,
+`Shader`, `Input`, `Haptics`, `Audio`, `Video`, `Paths`, `Assets`, `System`, `LiveActivity`.
+
+    Audio.playMusic(Paths.music("menu"));      // assets/music/menu.ogg
+    Audio.play(Paths.sound("click"));          // assets/sounds/click.ogg
+    Video.play(Paths.video("intro"), onEnd);   // assets/videos/intro.mp4
+
+## Current limits
+
+- Linux and macOS are not implemented.
+- `cube.toml` supports a subset of TOML.
+- The JS <-> native bridge only covers `System` features.
+- Paks do not protect content and are limited to 2 GB.

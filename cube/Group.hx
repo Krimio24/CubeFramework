@@ -1,6 +1,6 @@
 package cube;
 
-/** Conjunto de sprites de una escena que se manejan juntos. */
+/** A set of scene sprites handled together. */
 class Group {
     public var members(default, null):Array<Sprite> = [];
     var scene:Scene;

@@ -6,7 +6,7 @@ import js.html.webgl.RenderingContext as GL;
 import js.html.webgl.Texture;
 import js.lib.Float32Array;
 
-/** Dibuja sprites como rectángulos con WebGL2. */
+/** Draws sprites as quads with WebGL2. */
 class Renderer {
     static inline var VERTEX = "#version 300 es
 in vec2 aPos;
@@ -46,7 +46,7 @@ void main() {
         this.width = width;
         this.height = height;
         gl = cast canvas.getContext("webgl2");
-        if (gl == null) throw "Este WebView no soporta WebGL2";
+        if (gl == null) throw "This WebView does not support WebGL2";
 
         base = compile(FRAGMENT);
         var buffer = gl.createBuffer();

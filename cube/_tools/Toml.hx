@@ -1,8 +1,8 @@
 package cube._tools;
 
 /**
- * Subconjunto de TOML: [secciones], textos, números, booleanos,
- * arreglos de una línea y comentarios. Las claves quedan como "seccion.clave".
+ * TOML subset: [sections], strings, numbers, booleans,
+ * single-line arrays and comments. Keys become "section.key".
  */
 class Toml {
     public static function parse(content:String):Map<String, Dynamic> {
@@ -22,7 +22,7 @@ class Toml {
             }
 
             var eq = line.indexOf("=");
-            if (eq < 1) throw 'cube.toml línea $number: se esperaba clave = valor';
+            if (eq < 1) throw 'cube.toml line $number: expected key = value';
             var key = StringTools.trim(line.substr(0, eq));
             var value = StringTools.trim(line.substr(eq + 1));
             result.set(section == "" ? key : '$section.$key', parseValue(value, number));
@@ -30,7 +30,7 @@ class Toml {
         return result;
     }
 
-    /** Separa por un carácter, ignorando lo que esté entre comillas. */
+    /** Splits by a character, ignoring quoted text. */
     static function split(text:String, separator:Int):Array<String> {
         var parts = [];
         var quote = 0;
@@ -76,6 +76,6 @@ class Toml {
         }
         if (~/^-?[0-9]+$/.match(value)) return Std.parseInt(value);
         if (~/^-?[0-9]+\.[0-9]+$/.match(value)) return Std.parseFloat(value);
-        throw 'cube.toml línea $line: valor no soportado: $value';
+        throw 'cube.toml line $line: unsupported value: $value';
     }
 }

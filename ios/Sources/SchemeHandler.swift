@@ -1,6 +1,6 @@
 import WebKit
 
-/// Sirve cube://app/... desde app.pak y assets.pak.
+/// Serves cube://app/... from app.pak and assets.pak.
 final class SchemeHandler: NSObject, WKURLSchemeHandler {
     private let appPak = Pak(name: "app")
     private let assetsPak = Pak(name: "assets")
@@ -35,7 +35,7 @@ final class SchemeHandler: NSObject, WKURLSchemeHandler {
             "Cache-Control": "no-store"
         ]
 
-        // Peticiones por rangos para audio y video
+        // Range requests for audio and video
         if let range = task.request.value(forHTTPHeaderField: "Range"), range.hasPrefix("bytes=") {
             let parts = range.dropFirst(6).split(separator: "-", omittingEmptySubsequences: false)
             let total = body.count

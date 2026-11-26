@@ -1,8 +1,8 @@
 #pragma once
 
-// Crea la ventana, sirve app.pak y assets.pak desde baseDir y bloquea hasta cerrar.
-// Devuelve 0 si todo fue bien; otro valor indica el paso que fallo.
+// Creates the window, serves app.pak and assets.pak from baseDir and blocks until closed.
+// Returns 0 on success; any other value is the step that failed.
 int cube_webview_open(const char* title, int width, int height, const char* baseDir, bool debug);
 
-// Muestra un cuadro de error nativo.
+// Shows a native error box.
 void cube_show_error(const char* text);

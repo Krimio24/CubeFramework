@@ -3,7 +3,7 @@ package cube;
 import js.Browser;
 import js.html.VideoElement;
 
-/** Muestra un video encima del juego. */
+/** Shows a video on top of the game. */
 class Video {
     static var current:VideoElement;
     static var done:Void->Void;

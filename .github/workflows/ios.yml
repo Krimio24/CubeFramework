@@ -1,0 +1,33 @@
+name: iOS
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: krdlab/setup-haxe@v1
+        with:
+          haxe-version: 4.3.7
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate project
+        run: |
+          haxelib dev cube .
+          cd example
+          haxelib run cube build ios
+      - name: Build unsigned
+        working-directory: example/export/ios
+        run: |
+          xcodegen generate
+          xcodebuild -project CubeApp.xcodeproj -scheme CubeApp -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO build
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/CubeApp.app Payload/
+          zip -qry CubeApp.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CubeApp-ipa
+          path: example/export/ios/CubeApp.ipa

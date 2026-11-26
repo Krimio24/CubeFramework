@@ -2,7 +2,7 @@ package cube;
 
 import js.Browser;
 
-/** Teclado, puntero (mouse/táctil) y control. */
+/** Keyboard, pointer (mouse/touch) and gamepad. */
 class Input {
     public static var pointerX(default, null):Float = 0;
     public static var pointerY(default, null):Float = 0;
@@ -30,7 +30,7 @@ class Input {
     }
 
     static function move(e:Dynamic):Void {
-        // Compensa las franjas negras de object-fit: contain
+        // Compensates for the black bars of object-fit: contain
         var rect = Game.canvas.getBoundingClientRect();
         var scale = Math.min(rect.width / Game.width, rect.height / Game.height);
         pointerX = (e.clientX - rect.left - (rect.width - Game.width * scale) / 2) / scale;
@@ -49,15 +49,15 @@ class Input {
         pressed = new Map();
     }
 
-    /** Códigos de KeyboardEvent.code: "Space", "ArrowLeft", "KeyA"... */
+    /** KeyboardEvent.code values: "Space", "ArrowLeft", "KeyA"... */
     public static function key(code:String):Bool return down.get(code) == true;
     public static function keyPressed(code:String):Bool return pressed.get(code) == true;
 
-    /** Botones estándar: 0 = A, 1 = B, 12-15 = cruceta. */
+    /** Standard buttons: 0 = A, 1 = B, 12-15 = d-pad. */
     public static function button(index:Int):Bool return padNow[index] == true;
     public static function buttonPressed(index:Int):Bool return padNow[index] == true && padBefore[index] != true;
 
-    /** Ejes: 0/1 stick izquierdo, 2/3 stick derecho. */
+    /** Axes: 0/1 left stick, 2/3 right stick. */
     public static function axis(index:Int, deadzone:Float = 0.15):Float {
         if (pad == null) return 0;
         var v:Null<Float> = pad.axes[index];

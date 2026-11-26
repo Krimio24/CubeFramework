@@ -1,6 +1,6 @@
 package cube;
 
-/** Si el dispositivo o el WebView no lo soportan, no hacen nada. */
+/** Do nothing if the device or WebView does not support them. */
 class Haptics {
     public static function phone(milliseconds:Int):Void {
         js.Syntax.code("if (navigator.vibrate) navigator.vibrate({0})", milliseconds);

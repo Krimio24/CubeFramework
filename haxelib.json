@@ -4,8 +4,8 @@
 	"license": "MIT",
 	"tags": ["game", "framework", "cpp", "android", "ios", "cross", "js"],
 	"description": "Cube Framework is a cross-platform Haxe application framework powered by native WebView technology.",
-	"version": "1.3.0",
-	"releasenote": "Android host",
+	"version": "1.0.0",
+	"releasenote": "First Release",
 	"contributors": ["Krimio24"],
 	"mainClass": "Run"
 }

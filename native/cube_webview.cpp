@@ -168,7 +168,7 @@ void handleRequest(ICoreWebView2Environment* env, ICoreWebView2WebResourceReques
     uint32_t to = size ? size - 1 : 0;
     bool partial = false;
 
-    // Peticiones por rangos (necesarias para adelantar audio y video)
+    // Range requests (needed to seek audio and video)
     ComPtr<ICoreWebView2HttpRequestHeaders> requestHeaders;
     LPWSTR range = nullptr;
     if (SUCCEEDED(request->get_Headers(&requestHeaders)) && SUCCEEDED(requestHeaders->GetHeader(L"Range", &range)) && range) {
@@ -197,7 +197,7 @@ void handleRequest(ICoreWebView2Environment* env, ICoreWebView2WebResourceReques
     respond(env, args, partial ? 206 : 200, partial ? L"Partial Content" : L"OK", headers, body);
 }
 
-// ---------- Puente JS -> nativo ----------
+// ---------- JS -> native bridge ----------
 
 ComPtr<ITaskbarList3> taskbar;
 bool trayAdded = false;
@@ -248,7 +248,7 @@ void setFullscreen(HWND hwnd, bool value) {
     fullscreen = value;
 }
 
-// Se ejecuta fuera del evento del WebView, asi los cuadros modales no lo bloquean.
+// Runs outside the WebView event, so modal boxes do not block it.
 void runCall(webview_t w, void* pointer) {
     Call* call = static_cast<Call*>(pointer);
     std::vector<std::string>& a = call->args;
@@ -294,7 +294,7 @@ void runCall(webview_t w, void* pointer) {
     delete call;
 }
 
-// req llega como ["a|b|c"] con cada parte codificada con encodeURIComponent.
+// req arrives as ["a|b|c"], each part encoded with encodeURIComponent.
 void onCall(const char* id, const char* req, void* arg) {
     webview_t w = static_cast<webview_t>(arg);
     std::string text = req;

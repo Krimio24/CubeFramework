@@ -1,6 +1,6 @@
 package cube;
 
-/** Construye rutas de assets. No escribas URLs a mano en el juego. */
+/** Builds asset paths. Do not hand-write URLs in the game. */
 class Paths {
     public static function file(path:String):String
         return "assets/" + path.split("/").map(p -> StringTools.urlEncode(p)).join("/");
