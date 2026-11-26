@@ -8,8 +8,11 @@ targets:
     platform: iOS
     sources:
       - path: Sources
+      - path: Shared
       - path: Resources
         buildPhase: resources
+    dependencies:
+      - target: CubeWidget
     info:
       path: Info.plist
       properties:
@@ -17,6 +20,7 @@ targets:
         CFBundleShortVersionString: "@VERSION@"
         CFBundleVersion: "@VERSION_CODE@"
         UILaunchScreen: {}
+        NSSupportsLiveActivities: true
         UIRequiresFullScreen: true
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationLandscapeLeft
@@ -30,5 +34,25 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: @APP_ID@
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+  CubeWidget:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "16.2"
+    sources:
+      - path: Widget
+      - path: Shared
+    info:
+      path: WidgetInfo.plist
+      properties:
+        CFBundleDisplayName: @TITLE@
+        CFBundleShortVersionString: "@VERSION@"
+        CFBundleVersion: "@VERSION_CODE@"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: @APP_ID@.widget
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1,2"

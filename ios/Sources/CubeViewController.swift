@@ -35,6 +35,8 @@ final class CubeViewController: UIViewController, WKScriptMessageHandlerWithRepl
         view.addSubview(web)
 
         UNUserNotificationCenter.current().delegate = self
+        // Remove activities left over from a previous run
+        if #available(iOS 16.2, *) { LiveActivities.end() }
         web.load(URLRequest(url: URL(string: "cube://app/index.html")!))
     }
 
@@ -59,6 +61,13 @@ final class CubeViewController: UIViewController, WKScriptMessageHandlerWithRepl
             showMessage(arg(1), arg(2), arg(3), replyHandler)
         case "notify":
             notify(arg(1), arg(2), replyHandler)
+        case "progress":
+            // value arrives as 0...1000
+            if #available(iOS 16.2, *) {
+                replyHandler(LiveActivities.progress((Double(arg(1)) ?? 0) / 1000, state: arg(2), title: arg(3)), nil)
+            } else {
+                replyHandler(false, nil)
+            }
         case "vibrate":
             impact.impactOccurred()
             replyHandler(true, nil)
@@ -68,7 +77,7 @@ final class CubeViewController: UIViewController, WKScriptMessageHandlerWithRepl
             setNeedsUpdateOfHomeIndicatorAutoHidden()
             replyHandler(true, nil)
         default:
-            // progress, flash and close do not exist in this host
+            // flash and close do not exist in this host
             replyHandler(false, nil)
         }
     }

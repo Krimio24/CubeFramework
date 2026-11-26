@@ -103,12 +103,51 @@ class Run {
             + "window.__cube=s=>new Promise(r=>{p[++n]=r;CubeAndroid.call(n,s)})})();</script>\n";
         pack(temp, '$project/app/src/main/assets', title, assets, shim);
 
-        if (Sys.command("gradle -v") != 0) {
+        ensureJavaHome();
+        var gradle = findGradle();
+        if (gradle == null) {
             Sys.println('Gradle not found. Open "$project" in Android Studio and build the APK.');
             return;
         }
-        if (Sys.command('gradle -p "$project" assembleDebug') != 0) throw "Gradle failed";
+        if (Sys.command(gradle, ["-p", project, "assembleDebug"]) != 0) throw "Gradle failed";
         Sys.println('Done: $project/app/build/outputs/apk/debug/app-debug.apk');
+    }
+
+    static function ensureJavaHome():Void {
+        var current = Sys.getEnv("JAVA_HOME");
+        if (current != null && FileSystem.exists(current)) return;
+        var candidates = [
+            "C:/Program Files/Android/Android Studio/jbr",
+            (Sys.getEnv("LOCALAPPDATA") ?? "") + "/Programs/Android Studio/jbr"
+        ];
+        for (dir in candidates) {
+            if (FileSystem.exists(dir)) {
+                Sys.putEnv("JAVA_HOME", dir);
+                return;
+            }
+        }
+    }
+
+    static function findGradle():Null<String> {
+        if (Sys.command("gradle", ["-v"]) == 0) return "gradle";
+        if (Sys.systemName() != "Windows") return null;
+        var dists = (Sys.getEnv("USERPROFILE") ?? "") + "/.gradle/wrapper/dists";
+        if (!FileSystem.exists(dists)) return null;
+        var entries = FileSystem.readDirectory(dists);
+        entries.sort((a, b) -> a == "gradle-8.13-bin" ? -1 : (b == "gradle-8.13-bin" ? 1 : Reflect.compare(b, a)));
+        for (dist in entries) {
+            var base = '$dists/$dist';
+            if (!FileSystem.isDirectory(base)) continue;
+            for (hash in FileSystem.readDirectory(base)) {
+                var sub = '$base/$hash';
+                if (!FileSystem.isDirectory(sub)) continue;
+                for (ver in FileSystem.readDirectory(sub)) {
+                    var bat = '$sub/$ver/bin/gradle.bat';
+                    if (FileSystem.exists(bat)) return bat;
+                }
+            }
+        }
+        return null;
     }
 
     /** Generates the iOS project. Building it requires macOS (see .github/workflows/ios.yml). */

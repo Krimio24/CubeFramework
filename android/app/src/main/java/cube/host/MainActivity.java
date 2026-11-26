@@ -13,6 +13,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.provider.Settings;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
@@ -41,6 +42,9 @@ public class MainActivity extends Activity {
     private boolean fullscreen = true;
     private int nextNotification = 2;
     private long lastProgress = 0;
+    private boolean liveActive = false;
+    private boolean askedPromotion = false;
+    private boolean resumed = false;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -90,14 +94,19 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
-        web.onPause();
-        web.pauseTimers();
+        resumed = false;
+        // Keep the page running while a Live Update is in progress
+        if (!liveActive) {
+            web.onPause();
+            web.pauseTimers();
+        }
         super.onPause();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        resumed = true;
         web.resumeTimers();
         web.onResume();
     }
@@ -285,6 +294,12 @@ public class MainActivity extends Activity {
     /** Android 16+ uses ProgressStyle and asks to be shown as a Live Update. */
     private boolean progress(String amount, String state, String title) {
         if (state.equals("none")) {
+            liveActive = false;
+            // Finished while in the background: pause now
+            if (!resumed) {
+                web.onPause();
+                web.pauseTimers();
+            }
             getSystemService(NotificationManager.class).cancel(PROGRESS_ID);
             return true;
         }
@@ -304,9 +319,21 @@ public class MainActivity extends Activity {
                 .setProgressIndeterminate(loading);
             builder.setStyle(style);
             builder.getExtras().putBoolean("android.requestPromotedOngoing", true);
+            if (!loading) builder.setShortCriticalText((value / 10) + "%");
+            askForPromotion();
         } else {
             builder.setProgress(1000, value, loading);
         }
-        return post(PROGRESS_ID, builder);
+        liveActive = post(PROGRESS_ID, builder);
+        return liveActive;
+    }
+
+    /** The user can turn Live Updates off per app; open the settings once if so. */
+    private void askForPromotion() {
+        if (Build.VERSION.SDK_INT < 36 || askedPromotion) return;
+        if (getSystemService(NotificationManager.class).canPostPromotedNotifications()) return;
+        askedPromotion = true;
+        startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
     }
 }

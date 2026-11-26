@@ -68,15 +68,16 @@ class MenuScene extends Scene {
         busy = true;
         var activity = new LiveActivity("Download");
         var value = 0.0;
-        var timer:Timer = null;
-        timer = Timer.every(0.1, () -> {
-            value += 0.02;
+        // haxe.Timer keeps ticking when the game loop (requestAnimationFrame) is paused
+        var timer = new haxe.Timer(500);
+        timer.run = () -> {
+            value += 0.025;
             activity.update(value);
             if (value >= 1) {
-                timer.cancel();
+                timer.stop();
                 activity.finish("Download complete");
                 busy = false;
             }
-        });
+        };
     }
 }

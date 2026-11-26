@@ -47,7 +47,11 @@ The project is generated in `export/android`. Debug APK, Android 8.0 or later.
 5. On the iPhone: enable Developer Mode and trust your account.
 
 With a free Apple ID the app expires after 7 days. The workflow builds the `example` project.
-There is no progress bar, `flash`, `close` or Dynamic Island on iOS.
+`flash` and `close` do nothing on iOS.
+
+Live Activities (iOS 16.2+): `LiveActivity` shows on the Lock Screen and Dynamic Island.
+iOS suspends the app in the background, so progress stops there until you return.
+In Sideloadly, keep app extensions (do not remove them).
 JavaScript errors are shown in a red bar.
 
 ## API

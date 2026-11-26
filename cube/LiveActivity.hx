@@ -4,7 +4,7 @@ package cube;
  * Ongoing activity (download, match, timer).
  * Windows: taskbar progress and a notification when done.
  * Android: progress notification; on Android 16+ it asks to be shown as a Live Update.
- * iOS (Dynamic Island): not implemented yet.
+ * iOS 16.2+: Lock Screen and Dynamic Island. Updates only while the app is running.
  */
 class LiveActivity {
     var title:String;
