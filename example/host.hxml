@@ -1,0 +1,5 @@
+-cp src
+-lib cube
+-main Host
+-D HXCPP_M64
+-cpp export/host
