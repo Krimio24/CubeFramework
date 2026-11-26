@@ -7,11 +7,11 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: krdlab/setup-haxe@v1
-        with:
-          haxe-version: 4.3.7
-      - name: Install XcodeGen
-        run: brew install xcodegen
+      - name: Install Haxe and XcodeGen
+        run: |
+          brew install haxe xcodegen
+          mkdir -p "$HOME/haxelib"
+          haxelib setup "$HOME/haxelib"
       - name: Generate project
         run: |
           haxelib dev cube .
