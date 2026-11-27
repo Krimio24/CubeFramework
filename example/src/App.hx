@@ -1,4 +1,5 @@
 import cube.*;
+import cube.ui.*;
 
 class App {
     static function main() {
@@ -16,6 +17,8 @@ class MenuScene extends Scene {
     var full:Bool = false;
     var wasDown:Bool = false;
     var dragging:Bool = false;
+    var hapticsOn:Bool = true;
+    var intensity:Float = 1;
 
     override function create() {
         logo = add(new Sprite(576, 296, Paths.image("logo")));
@@ -35,9 +38,15 @@ class MenuScene extends Scene {
         button("Quit", "Escape", quit);
 
         progressText = add(new Text(40, 120, " ", 32, "#7fd4ff"));
-        status = add(new Text(40, 650, "Tap a button. Drag to move the square.", 28, "#aaaaaa"));
+        status = add(new Text(40, 560, "Tap a button. Drag to move the square.", 28, "#aaaaaa"));
         progressText.scrollFactor = 0;
         status.scrollFactor = 0;
+
+        // System-styled controls
+        new Switch(3, 30, "Haptics", true, on -> hapticsOn = on);
+        new Slider(3, 40, "Intensity", 1, value -> intensity = value);
+        new Button(3, 52, "Test vibration", longVibration);
+        new TabBar(["Home", "Settings"], index -> status.text = 'Tab $index');
 
         Assets.text(Paths.shader("pulse")).then(source -> {
             logo.shader = new Shader(source);
@@ -64,7 +73,7 @@ class MenuScene extends Scene {
         if (Input.keyPressed("Space") || Input.buttonPressed(0)) {
             logo.angle += Math.PI / 4;
             camera.shake();
-            Haptics.vibrate(1, 200);
+            vibrate(intensity, 200);
         }
     }
 
@@ -79,7 +88,7 @@ class MenuScene extends Scene {
             for (button in buttons) {
                 if (touches(button.label)) {
                     dragging = false;
-                    Haptics.vibrate(0.5, 30);
+                    vibrate(0.5, 30);
                     button.action();
                     break;
                 }
@@ -103,9 +112,13 @@ class MenuScene extends Scene {
         System.notify("Cube", "Hello from your game");
     }
 
+    function vibrate(strength:Float, ms:Int):Void {
+        if (hapticsOn) Haptics.vibrate(strength, ms);
+    }
+
     function longVibration():Void {
-        Haptics.vibrate(1, 800);
-        status.text = "Vibrating: intensity 1, 800 ms";
+        vibrate(intensity, 800);
+        status.text = 'Vibrating: ${Math.round(intensity * 100)}%, 800 ms';
     }
 
     function quit():Void {

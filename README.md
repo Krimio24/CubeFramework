@@ -69,6 +69,14 @@ JavaScript errors are shown in a red bar.
 
 On iOS and Android the duration is capped at 5 seconds.
 
+## UI
+
+`cube.ui.Button`, `Switch`, `Slider`, `TabBar`. HTML recreations of Liquid Glass (iOS),
+Material (Android, web) and Fluent (Windows). Positions are screen percentages.
+
+    new cube.ui.Button(5, 50, "Play", () -> trace("play"));
+    cube.ui.UI.setTheme("material");   // optional override
+
 ## Current limits
 
 - Linux and macOS are not implemented.
