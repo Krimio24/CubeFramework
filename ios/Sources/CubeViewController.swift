@@ -8,7 +8,7 @@ final class CubeViewController: UIViewController, WKScriptMessageHandlerWithRepl
                                 WKNavigationDelegate, UNUserNotificationCenterDelegate {
     private var web: WKWebView!
     private var fullscreen = true
-    private let impact = UIImpactFeedbackGenerator(style: .heavy)
+    private let haptics = CubeHaptics()
 
     override var prefersStatusBarHidden: Bool { fullscreen }
     override var prefersHomeIndicatorAutoHidden: Bool { fullscreen }
@@ -69,8 +69,8 @@ final class CubeViewController: UIViewController, WKScriptMessageHandlerWithRepl
                 replyHandler(false, nil)
             }
         case "vibrate":
-            impact.impactOccurred()
-            replyHandler(true, nil)
+            // vibrate|intensity|milliseconds
+            replyHandler(haptics.vibrate(intensity: Double(arg(1)) ?? 1, milliseconds: Double(arg(2)) ?? 50), nil)
         case "fullscreen":
             fullscreen = arg(1) == "1"
             setNeedsStatusBarAppearanceUpdate()

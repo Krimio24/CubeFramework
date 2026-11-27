@@ -63,6 +63,12 @@ JavaScript errors are shown in a red bar.
     Audio.play(Paths.sound("click"));          // assets/sounds/click.ogg
     Video.play(Paths.video("intro"), onEnd);   // assets/videos/intro.mp4
 
+## Haptics
+
+    Haptics.vibrate(intensity, ms);   // intensity 0..1, phone and gamepad
+
+On iOS and Android the duration is capped at 5 seconds.
+
 ## Current limits
 
 - Linux and macOS are not implemented.

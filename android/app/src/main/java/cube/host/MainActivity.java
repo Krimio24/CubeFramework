@@ -13,6 +13,8 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.provider.Settings;
 import android.view.View;
 import android.view.WindowManager;
@@ -244,6 +246,9 @@ public class MainActivity extends Activity {
             case "progress":
                 resolve(id, progress(arg(parts, 1), arg(parts, 2), arg(parts, 3)));
                 return;
+            case "vibrate":
+                resolve(id, vibrate(arg(parts, 1), arg(parts, 2)));
+                return;
             case "fullscreen":
                 fullscreen = arg(parts, 1).equals("1");
                 applyFullscreen();
@@ -256,6 +261,17 @@ public class MainActivity extends Activity {
                 return;
         }
         resolve(id, true);
+    }
+
+    @SuppressWarnings("deprecation")
+    private boolean vibrate(String intensity, String milliseconds) {
+        Vibrator vibrator = getSystemService(Vibrator.class);
+        if (vibrator == null || !vibrator.hasVibrator()) return false;
+        // Phones without amplitude control ignore the intensity
+        int amplitude = Math.max(1, Math.min(255, (int) Math.round(Double.parseDouble(intensity) * 255)));
+        long duration = Math.max(1, Math.min(5000, Long.parseLong(milliseconds)));
+        vibrator.vibrate(VibrationEffect.createOneShot(duration, amplitude));
+        return true;
     }
 
     private void showMessage(int id, String title, String text, String type) {
