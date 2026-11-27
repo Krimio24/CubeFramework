@@ -45,6 +45,7 @@ class Game {
             if (scene != null) scene.destroy();
             Tween.clear();
             Timer.clear();
+            cube.ui.UI.clear();
             scene = next;
             next = null;
             scene.create();

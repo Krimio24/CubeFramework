@@ -100,7 +100,8 @@ class Run {
 
         mkdir('$project/app/src/main/assets');
         var shim = "<script>(()=>{let n=0;const p={};window.__cubeResolve=(i,r)=>{const f=p[i];delete p[i];if(f)f(r)};"
-            + "window.__cube=s=>new Promise(r=>{p[++n]=r;CubeAndroid.call(n,s)})})();</script>\n";
+            + "window.__cube=s=>new Promise(r=>{p[++n]=r;CubeAndroid.call(n,s)});"
+            + "window.__cubeHaptics=(i,ms)=>window.__cube('vibrate|'+i+'|'+ms)})();</script>\n";
         pack(temp, '$project/app/src/main/assets', title, assets, shim);
 
         if (Sys.command("gradle -v") != 0) {
@@ -137,9 +138,9 @@ class Run {
         ]);
 
         mkdir('$project/Resources');
-        // Bridge, native vibration and on-screen errors (no inspector without a Mac)
+        // Bridge, native haptics and on-screen errors (no inspector without a Mac)
         var shim = "<script>(()=>{window.__cube=s=>window.webkit.messageHandlers.cube.postMessage(s);"
-            + "navigator.vibrate=ms=>{window.__cube('vibrate|'+ms);return true};"
+            + "window.__cubeHaptics=(i,ms)=>window.__cube('vibrate|'+i+'|'+ms);"
             + "const show=m=>{let d=document.getElementById('cube-errors');if(!d){d=document.createElement('pre');d.id='cube-errors';"
             + "d.style.cssText='position:fixed;left:0;bottom:0;right:0;margin:0;padding:8px;background:#600;color:#fff;font-size:11px;white-space:pre-wrap;z-index:9999;pointer-events:none';"
             + "(document.body||document.documentElement).appendChild(d)}d.textContent+=m+String.fromCharCode(10)};"
