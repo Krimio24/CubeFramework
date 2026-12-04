@@ -18,5 +18,6 @@ class Scene {
 
     public function remove(sprite:Sprite):Void {
         sprites.remove(sprite);
+        if (Std.isOfType(sprite, WebView)) cast(sprite, WebView).destroy();
     }
 }

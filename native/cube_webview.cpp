@@ -1,3 +1,5 @@
+#ifdef _WIN32
+
 #include "webview/webview.h"
 #include "cube_webview.h"
 
@@ -368,3 +370,263 @@ int cube_webview_open(const char* title, int width, int height, const char* base
     webview_destroy(w);
     return 0;
 }
+
+#elif defined(__linux__)
+
+#include "webview/webview.h"
+#include "cube_webview.h"
+
+#include <gtk/gtk.h>
+#include <webkit2/webkit2.h>
+#include <cctype>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <map>
+#include <string>
+#include <vector>
+
+namespace {
+
+struct Pak {
+    struct Entry { uint32_t offset; uint32_t size; };
+    std::string path;
+    std::map<std::string, Entry> entries;
+    long long dataStart = 0;
+
+    bool load(const std::string& file) {
+        path = file;
+        FILE* f = fopen(file.c_str(), "rb");
+        if (!f) return false;
+        char magic[5];
+        uint32_t count = 0;
+        bool ok = fread(magic, 1, 5, f) == 5 && std::string(magic, 4) == "CPAK" && magic[4] == 1
+            && fread(&count, 4, 1, f) == 1;
+        for (uint32_t i = 0; ok && i < count; i++) {
+            uint16_t len = 0;
+            Entry e;
+            ok = fread(&len, 2, 1, f) == 1;
+            std::string name(len, '\0');
+            ok = ok && (len == 0 || fread(&name[0], 1, len, f) == len)
+                && fread(&e.offset, 4, 1, f) == 1 && fread(&e.size, 4, 1, f) == 1;
+            if (ok) entries[name] = e;
+        }
+        dataStart = ftello(f);
+        fclose(f);
+        return ok;
+    }
+
+    bool read(const Entry& e, uint32_t from, uint32_t length, std::vector<uint8_t>& out) const {
+        FILE* f = fopen(path.c_str(), "rb");
+        if (!f) return false;
+        out.resize(length);
+        bool ok = fseeko(f, dataStart + e.offset + from, SEEK_SET) == 0
+            && (length == 0 || fread(out.data(), 1, length, f) == length);
+        fclose(f);
+        return ok;
+    }
+};
+
+int hexValue(char c) {
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    return -1;
+}
+
+std::string urlDecode(const std::string& s) {
+    std::string out;
+    for (size_t i = 0; i < s.size(); i++) {
+        if (s[i] == '%' && i + 2 < s.size() && hexValue(s[i + 1]) >= 0 && hexValue(s[i + 2]) >= 0) {
+            out += (char)(hexValue(s[i + 1]) * 16 + hexValue(s[i + 2]));
+            i += 2;
+        } else {
+            out += s[i];
+        }
+    }
+    return out;
+}
+
+const char* mimeType(const std::string& name) {
+    size_t dot = name.find_last_of('.');
+    std::string ext = dot == std::string::npos ? "" : name.substr(dot + 1);
+    for (auto& c : ext) c = (char)tolower((unsigned char)c);
+    if (ext == "html") return "text/html; charset=utf-8";
+    if (ext == "js") return "text/javascript; charset=utf-8";
+    if (ext == "css") return "text/css; charset=utf-8";
+    if (ext == "json") return "application/json; charset=utf-8";
+    if (ext == "txt" || ext == "frag" || ext == "vert" || ext == "xml") return "text/plain; charset=utf-8";
+    if (ext == "png") return "image/png";
+    if (ext == "jpg" || ext == "jpeg") return "image/jpeg";
+    if (ext == "gif") return "image/gif";
+    if (ext == "webp") return "image/webp";
+    if (ext == "svg") return "image/svg+xml";
+    if (ext == "ogg") return "audio/ogg";
+    if (ext == "mp3") return "audio/mpeg";
+    if (ext == "wav") return "audio/wav";
+    if (ext == "mp4") return "video/mp4";
+    if (ext == "webm") return "video/webm";
+    if (ext == "ttf") return "font/ttf";
+    if (ext == "woff2") return "font/woff2";
+    return "application/octet-stream";
+}
+
+Pak appPak;
+Pak assetsPak;
+
+void onCubeScheme(WebKitURISchemeRequest* request, gpointer) {
+    const char* rawUri = webkit_uri_scheme_request_get_uri(request);
+    if (!rawUri) return;
+    std::string uri = rawUri;
+    const std::string prefix = "cube://app/";
+    if (uri.compare(0, prefix.size(), prefix) != 0) return;
+
+    std::string rest = uri.substr(prefix.size());
+    rest = rest.substr(0, rest.find_first_of("?#"));
+    std::string name = urlDecode(rest);
+
+    if (name == "index.html") {
+        appPak.entries.clear();
+        assetsPak.entries.clear();
+        appPak.load(std::string(appPak.path));
+        assetsPak.load(std::string(assetsPak.path));
+    }
+
+    const Pak* pak = &appPak;
+    if (name.compare(0, 7, "assets/") == 0) {
+        pak = &assetsPak;
+        name = name.substr(7);
+    }
+
+    auto it = pak->entries.find(name);
+    if (it == pak->entries.end()) {
+        GError* err = g_error_new_literal(g_quark_from_static_string("cube"), 404, "Not Found");
+        webkit_uri_scheme_request_finish_error(request, err);
+        g_error_free(err);
+        return;
+    }
+
+    std::vector<uint8_t> body;
+    if (!pak->read(it->second, 0, it->second.size, body)) {
+        GError* err = g_error_new_literal(g_quark_from_static_string("cube"), 500, "Read Error");
+        webkit_uri_scheme_request_finish_error(request, err);
+        g_error_free(err);
+        return;
+    }
+
+    gpointer buf = g_malloc(body.empty() ? 1 : body.size());
+    if (!body.empty()) memcpy(buf, body.data(), body.size());
+    GInputStream* stream = g_memory_input_stream_new_from_data(buf, (gssize)body.size(), g_free);
+    webkit_uri_scheme_request_finish(request, stream, (gint64)body.size(), mimeType(name));
+    g_object_unref(stream);
+}
+
+struct Call {
+    std::string id;
+    std::vector<std::string> args;
+};
+
+void runCall(webview_t w, void* pointer) {
+    Call* call = static_cast<Call*>(pointer);
+    std::vector<std::string>& a = call->args;
+    a.resize(4);
+    GtkWindow* win = GTK_WINDOW(webview_get_window(w));
+    const std::string cmd = a[0];
+    std::string result = "true";
+
+    if (cmd == "message") {
+        GtkMessageType type = GTK_MESSAGE_INFO;
+        GtkButtonsType buttons = GTK_BUTTONS_OK;
+        if (a[3] == "warning") type = GTK_MESSAGE_WARNING;
+        if (a[3] == "error") type = GTK_MESSAGE_ERROR;
+        if (a[3] == "confirm") {
+            type = GTK_MESSAGE_QUESTION;
+            buttons = GTK_BUTTONS_YES_NO;
+        }
+        GtkWidget* dialog = gtk_message_dialog_new(win, GTK_DIALOG_MODAL, type, buttons, "%s", a[2].c_str());
+        gtk_window_set_title(GTK_WINDOW(dialog), a[1].c_str());
+        gint answer = gtk_dialog_run(GTK_DIALOG(dialog));
+        gtk_widget_destroy(dialog);
+        result = (answer == GTK_RESPONSE_OK || answer == GTK_RESPONSE_YES) ? "true" : "false";
+    } else if (cmd == "notify") {
+        const gchar* argv[] = { "notify-send", a[1].c_str(), a[2].c_str(), nullptr };
+        if (!g_spawn_async(nullptr, const_cast<gchar**>(argv), nullptr, G_SPAWN_SEARCH_PATH, nullptr, nullptr, nullptr, nullptr))
+            result = "false";
+    } else if (cmd == "progress") {
+        result = "false";
+    } else if (cmd == "flash") {
+        if (win) gtk_window_set_urgency_hint(win, TRUE);
+    } else if (cmd == "fullscreen") {
+        if (win) {
+            if (a[1] == "1") gtk_window_fullscreen(win);
+            else gtk_window_unfullscreen(win);
+        }
+    } else if (cmd == "close") {
+        webview_terminate(w);
+    } else {
+        result = "false";
+    }
+
+    webview_return(w, call->id.c_str(), 0, result.c_str());
+    delete call;
+}
+
+void onCall(const char* id, const char* req, void* arg) {
+    webview_t w = static_cast<webview_t>(arg);
+    std::string text = req;
+    Call* call = new Call();
+    call->id = id;
+    if (text.size() >= 4) {
+        text = text.substr(2, text.size() - 4);
+        size_t start = 0;
+        while (true) {
+            size_t bar = text.find('|', start);
+            call->args.push_back(urlDecode(text.substr(start, bar == std::string::npos ? bar : bar - start)));
+            if (bar == std::string::npos) break;
+            start = bar + 1;
+        }
+    }
+    webview_dispatch(w, runCall, call);
+}
+
+} // namespace
+
+void cube_show_error(const char* text) {
+    if (gtk_init_check(nullptr, nullptr)) {
+        GtkWidget* dialog = gtk_message_dialog_new(nullptr, GTK_DIALOG_MODAL, GTK_MESSAGE_ERROR, GTK_BUTTONS_OK, "%s", text);
+        gtk_window_set_title(GTK_WINDOW(dialog), "Cube");
+        gtk_dialog_run(GTK_DIALOG(dialog));
+        gtk_widget_destroy(dialog);
+    } else {
+        fprintf(stderr, "Cube error: %s\n", text);
+    }
+}
+
+int cube_webview_open(const char* title, int width, int height, const char* baseDir, bool debug) {
+    std::string base = baseDir ? baseDir : ".";
+    if (!appPak.load(base + "/app.pak")) return 1;
+    if (!assetsPak.load(base + "/assets.pak")) return 2;
+
+    webview_t w = webview_create(debug ? 1 : 0, nullptr);
+    if (w == nullptr) return 3;
+
+    WebKitWebView* view = WEBKIT_WEB_VIEW(
+        webview_get_native_handle(w, WEBVIEW_NATIVE_HANDLE_KIND_BROWSER_CONTROLLER));
+    if (!view) {
+        webview_destroy(w);
+        return 4;
+    }
+
+    WebKitWebContext* ctx = webkit_web_view_get_context(view);
+    webkit_web_context_register_uri_scheme(ctx, "cube", onCubeScheme, nullptr, nullptr);
+
+    webview_bind(w, "__cube", onCall, w);
+    webview_set_title(w, title);
+    webview_set_size(w, width, height, WEBVIEW_HINT_NONE);
+    webview_navigate(w, "cube://app/index.html");
+    webview_run(w);
+    webview_destroy(w);
+    return 0;
+}
+
+#endif

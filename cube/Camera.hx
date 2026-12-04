@@ -4,8 +4,8 @@ class Camera {
     public var x:Float = 0;
     public var y:Float = 0;
     public var zoom:Float = 1;
-    @:allow(cube.Renderer) var offsetX:Float = 0;
-    @:allow(cube.Renderer) var offsetY:Float = 0;
+    @:allow(cube) var offsetX:Float = 0;
+    @:allow(cube) var offsetY:Float = 0;
 
     var target:Sprite;
     var shakeTime:Float = 0;

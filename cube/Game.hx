@@ -46,6 +46,7 @@ class Game {
             Tween.clear();
             Timer.clear();
             cube.ui.UI.clear();
+            WebView.clear();
             scene = next;
             next = null;
             scene.create();

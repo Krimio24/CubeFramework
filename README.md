@@ -1,6 +1,6 @@
 # Cube Framework 1.0.0
 
-Cross-platform Haxe framework powered by the system WebView (Windows, Android, iOS).
+Cross-platform Haxe framework powered by the system WebView (Windows, Linux, macOS, Android, iOS).
 
 Status: this package, as it is now, has not been compiled or tested.
 
@@ -10,6 +10,13 @@ Status: this package, as it is now, has not been compiled or tested.
     haxelib dev cube .
 
 `setup.ps1` is only needed for Windows builds.
+
+## The cube command (Windows)
+
+    haxelib run cube setup
+
+Installs `cube.exe` in your Haxe folder (needs hxcpp). Then use `cube build`, `cube run`,
+`cube build android`, `cube build ios`, `cube update`, `cube clean`, `cube new <folder>`.
 
 ## Windows
 
@@ -56,12 +63,13 @@ JavaScript errors are shown in a red bar.
 
 ## API
 
-`Game`, `Scene`, `Sprite`, `Text`, `Group`, `Camera`, `Tween`, `Ease`, `Timer`, `Collision`,
+`Game`, `Scene`, `Sprite`, `Text`, `WebView`, `Group`, `Camera`, `Tween`, `Ease`, `Timer`, `Collision`,
 `Shader`, `Input`, `Haptics`, `Audio`, `Video`, `Paths`, `Assets`, `System`, `LiveActivity`.
 
     Audio.playMusic(Paths.music("menu"));      // assets/music/menu.ogg
     Audio.play(Paths.sound("click"));          // assets/sounds/click.ogg
     Video.play(Paths.video("intro"), onEnd);   // assets/videos/intro.mp4
+    add(new WebView(40, 40, 600, 400, "https://example.com"));
 
 ## Haptics
 
@@ -77,9 +85,13 @@ Material (Android, web) and Fluent (Windows). Positions are screen percentages.
     new cube.ui.Button(5, 50, "Play", () -> trace("play"));
     cube.ui.UI.setTheme("material");   // optional override
 
+## Linux & macOS
+
+- **Linux**: Requires Haxe, `hxcpp`, a C++17 compiler, `pkg-config`, `libgtk-3-dev`, and `libwebkit2gtk-4.1-dev` (or `4.0`). Run `haxelib run cube build` (or `run`).
+- **macOS**: Requires Haxe, `hxcpp`, and Xcode Command Line Tools (`Cocoa` and `WebKit`). Run `haxelib run cube build` (or `run`).
+
 ## Current limits
 
-- Linux and macOS are not implemented.
 - `cube.toml` supports a subset of TOML.
 - The JS <-> native bridge only covers `System` features.
 - Paks do not protect content and are limited to 2 GB.

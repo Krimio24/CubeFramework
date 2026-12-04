@@ -20,19 +20,60 @@ class Run {
 
         try {
             switch (args[0]) {
+                case "setup": setup();
+                case null if (needsSetup()): setup();
                 case "new" if (args.length == 2): create(args[1]);
                 case "build" if (args[1] == "android"): buildAndroid();
                 case "build" if (args[1] == "ios"): buildIos();
-                case "build": build();
+                case "build": build(false, args[1]);
                 case "update": update();
                 case "run": Sys.exit(launch(build()));
                 case "clean": clean();
-                default: Sys.println("Usage: haxelib run cube new <folder> | build [windows|android|ios] | update | run | clean");
+                default: Sys.println("Usage: cube setup | new <folder> | build [windows|linux|macos|android|ios] | update | run | clean");
             }
         } catch (e:haxe.Exception) {
             Sys.println("Error: " + e.message);
             Sys.exit(1);
         }
+    }
+
+    /** Folder of the Haxe installation, which is already on the PATH. */
+    static function haxeFolder():String {
+        var path = Sys.getEnv("HAXEPATH");
+        return path == null || path == "" ? null : Path.removeTrailingSlashes(path);
+    }
+
+    static function needsSetup():Bool {
+        return Sys.systemName() == "Windows" && haxeFolder() != null
+            && !FileSystem.exists(Path.join([haxeFolder(), "cube.exe"]));
+    }
+
+    /** Builds cube.exe, a launcher for "haxelib run cube", and installs it next to haxe.exe. */
+    static function setup():Void {
+        if (Sys.systemName() != "Windows") throw "setup is only available on Windows";
+        var folder = haxeFolder();
+        if (folder == null) throw "The HAXEPATH environment variable is not set";
+
+        var temp = Path.join([Sys.getEnv("TEMP"), "cube-launcher"]);
+        mkdir(temp);
+        File.saveContent(Path.join([temp, "CubeLauncher.hx"]), [
+            "class CubeLauncher {",
+            "    static function main() {",
+            '        Sys.exit(Sys.command("haxelib", ["run", "cube"].concat(Sys.args())));',
+            "    }",
+            "}"
+        ].join("\n"));
+
+        Sys.println("Building cube.exe...");
+        runHaxe(["-cp", temp, "-main", "CubeLauncher", "-D", "HXCPP_M64", "-cpp", Path.join([temp, "cpp"])]);
+
+        var target = Path.join([folder, "cube.exe"]);
+        try {
+            File.copy(Path.join([temp, "cpp", "CubeLauncher.exe"]), target);
+        } catch (e:haxe.Exception) {
+            throw 'Could not write $target. If you ran "cube setup", use "haxelib run cube setup" instead.';
+        }
+        Sys.println('Installed $target. You can now type: cube build');
     }
 
     static function load():Void {
@@ -167,9 +208,17 @@ class Run {
         }
     }
 
-    static function build(appOnly:Bool = false):String {
+    static function build(appOnly:Bool = false, ?targetOs:String):String {
         load();
-        if (Sys.systemName() != "Windows") throw "This target can only be built on Windows for now";
+        var hostOs = Sys.systemName();
+        var platform = switch (hostOs) {
+            case "Windows": "windows";
+            case "Linux": "linux";
+            case "Mac": "macos";
+            default: throw 'Unsupported desktop OS: $hostOs';
+        };
+        if (targetOs != null && targetOs != platform)
+            throw 'Target "$targetOs" can only be built on $targetOs';
 
         var name:String = get("project.name", "App");
         var assets:String = get("assets.source", "assets");
@@ -181,7 +230,7 @@ class Run {
         var console:Bool = get("window.console", false);
 
         var temp = '$output/.cube';
-        var target = '$output/windows';
+        var target = '$output/$platform';
         mkdir('$temp/host');
         mkdir(target);
 
@@ -197,25 +246,71 @@ class Run {
         Sys.println("[2/3] Host (Haxe -> C++)");
         var host = [
             "import haxe.io.Path;",
-            "import cube._backend.window.WindowsWindowBackend;",
+            "import cube._backend.window.DesktopWindowBackend;",
             "class CubeHost {",
             "    static function main() {",
             "        var dir = Path.directory(Sys.programPath());",
-            '        var code = WindowsWindowBackend.open(${quote(title)}, $width, $height, dir, $debug);',
-            '        if (code != 0) { WindowsWindowBackend.showError("Could not start, code " + code); Sys.exit(code); }',
+            '        var code = DesktopWindowBackend.open(${quote(title)}, $width, $height, dir, $debug);',
+            '        if (code != 0) { DesktopWindowBackend.showError("Could not start, code " + code); Sys.exit(code); }',
             "    }",
             "}"
         ].join("\n");
         File.saveContent('$temp/host/CubeHost.hx', host);
-        runHaxe(["-cp", '$temp/host', "-lib", "cube", "-main", "CubeHost", "-D", "HXCPP_M64", "-cpp", '$temp/cpp']);
+
+        var haxeArgs = ["-cp", '$temp/host', "-lib", "cube", "-main", "CubeHost", "-cpp", '$temp/cpp'];
+        if (platform == "windows") {
+            haxeArgs.push("-D");
+            haxeArgs.push("HXCPP_M64");
+        } else if (platform == "linux") {
+            var webkitPkg = pkgConfigExists("webkit2gtk-4.1") ? "webkit2gtk-4.1"
+                : (pkgConfigExists("webkit2gtk-4.0") ? "webkit2gtk-4.0" : null);
+            if (webkitPkg == null || !pkgConfigExists("gtk+-3.0"))
+                throw "Missing Linux dependencies: install libgtk-3-dev and libwebkit2gtk-4.1-dev (or 4.0)";
+            var cflags = captureOutput("pkg-config", ["--cflags", "gtk+-3.0", webkitPkg]);
+            var objPath = FileSystem.absolutePath('$temp/host/cube_webview.o');
+            var cppArgs = [
+                "-c", "-O2", "-std=c++17",
+                '-I${Path.join([libDir, "native"])}',
+                '-I${Path.join([libDir, "deps/webview/core/include"])}'
+            ];
+            for (flag in ~/ +/g.split(StringTools.trim(cflags)))
+                if (flag != "") cppArgs.push(flag);
+            cppArgs.push(Path.join([libDir, "native/cube_webview.cpp"]));
+            cppArgs.push("-o");
+            cppArgs.push(objPath);
+            if (Sys.command("c++", cppArgs) != 0) throw "Failed to compile native Linux webview";
+
+            haxeArgs = haxeArgs.concat(["-D", 'CUBE_NATIVE_OBJ=$objPath']);
+            if (webkitPkg == "webkit2gtk-4.0") haxeArgs = haxeArgs.concat(["-D", "CUBE_WEBKIT_40"]);
+        }
+
+        runHaxe(haxeArgs);
 
         pack(temp, target, title, assets);
 
-        var exe = '$target/$name.exe';
-        File.copy('$temp/cpp/CubeHost.exe', exe);
-        if (!console) hideConsole(exe);
+        var exe = platform == "windows" ? '$target/$name.exe' : '$target/$name';
+        var builtBin = platform == "windows" ? '$temp/cpp/CubeHost.exe' : '$temp/cpp/CubeHost';
+        File.copy(builtBin, exe);
+        if (platform == "windows") {
+            if (!console) hideConsole(exe);
+        } else {
+            Sys.command("chmod", ["+x", exe]);
+        }
         Sys.println('Done: $exe');
         return exe;
+    }
+
+    static function pkgConfigExists(pkg:String):Bool {
+        return Sys.command("pkg-config", ["--exists", pkg]) == 0;
+    }
+
+    static function captureOutput(cmd:String, args:Array<String>):String {
+        var proc = new sys.io.Process(cmd, args);
+        var out = proc.stdout.readAll().toString();
+        var code = proc.exitCode();
+        proc.close();
+        if (code != 0) throw 'Command failed: $cmd ${args.join(" ")}';
+        return out;
     }
 
     static function pack(temp:String, target:String, title:String, assets:String, head:String = ""):Void {
@@ -246,7 +341,9 @@ class Run {
     }
 
     static function launch(exe:String):Int {
-        return Sys.command(Path.normalize(FileSystem.absolutePath(exe)).split("/").join("\\"), []);
+        var abs = FileSystem.absolutePath(exe);
+        if (Sys.systemName() == "Windows") abs = Path.normalize(abs).split("/").join("\\");
+        return Sys.command(abs, []);
     }
 
     static function clean():Void {
@@ -254,6 +351,8 @@ class Run {
         var output:String = get("build.output", "export");
         remove('$output/.cube');
         remove('$output/windows');
+        remove('$output/linux');
+        remove('$output/macos');
         remove('$output/android');
         remove('$output/ios');
     }
