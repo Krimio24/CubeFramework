@@ -90,6 +90,20 @@ Material (Android, web) and Fluent (Windows). Positions are screen percentages.
 - **Linux**: Requires Haxe, `hxcpp`, a C++17 compiler, `pkg-config`, `libgtk-3-dev`, and `libwebkit2gtk-4.1-dev` (or `4.0`). Run `haxelib run cube build` (or `run`).
 - **macOS**: Requires Haxe, `hxcpp`, and Xcode Command Line Tools (`Cocoa` and `WebKit`). Run `haxelib run cube build` (or `run`).
 
+## Haptics
+
+    Haptics.vibrate(intensity, ms);   // intensity 0..1, phone and gamepad
+
+On iOS and Android the duration is capped at 5 seconds.
+
+## UI
+
+`cube.ui.Button`, `Switch`, `Slider`, `TabBar`. HTML recreations of Liquid Glass (iOS),
+Material (Android, web) and Fluent (Windows). Positions are screen percentages.
+
+    new cube.ui.Button(5, 50, "Play", () -> trace("play"));
+    cube.ui.UI.setTheme("material");   // optional override
+
 ## Current limits
 
 - `cube.toml` supports a subset of TOML.
